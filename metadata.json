@@ -1,0 +1,6 @@
+{
+  "name": "ISLAM | Agricultural Engineer — المنصة الزراعية المتكاملة",
+  "description": "المنصة الرسمية للمهندس الزراعي إسلام للاستشارات الزراعية، متجر المبيدات والأسمدة المعتمدة، وإدارة المبيعات والمشتريات والمخزون والعملاء.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

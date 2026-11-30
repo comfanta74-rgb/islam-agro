@@ -13,6 +13,35 @@ import { AnimatePresence, motion } from 'motion/react';
 import { formatCurrency, PRODUCT_CATEGORY_LABELS } from '../lib/i18n';
 import { Language, Product, ProductCategory } from '../types';
 
+// صور افتراضية عالية الجودة لكل قسم في حال تعطل رابط الصورة المخزن في قاعدة البيانات
+const CATEGORY_FALLBACK_IMAGES: Record<ProductCategory, string> = {
+  insecticide:
+    'https://images.unsplash.com/photo-1625246333195-78d9c38ad449?auto=format&fit=crop&w=900&q=85',
+  fungicide:
+    'https://images.unsplash.com/photo-1592982537447-7440770cbfc9?auto=format&fit=crop&w=900&q=85',
+  herbicide:
+    'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=900&q=85',
+  fertilizer:
+    'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?auto=format&fit=crop&w=900&q=85',
+  micronutrient:
+    'https://images.unsplash.com/photo-1574943320219-553eb213f72d?auto=format&fit=crop&w=900&q=85',
+  growth_regulator:
+    'https://images.unsplash.com/photo-1530836369250-ef72a3f5cda8?auto=format&fit=crop&w=900&q=85',
+  seeds:
+    'https://images.unsplash.com/photo-1523348837708-15d4a09cfac2?auto=format&fit=crop&w=900&q=85',
+  irrigation:
+    'https://images.unsplash.com/photo-1563514227147-6d2ff665a6a0?auto=format&fit=crop&w=900&q=85',
+};
+
+const resolveProductImage = (product: Product): string => {
+  const url = (product.imageUrl || '').trim();
+  // إذا كان الرابط يبدأ بـ http أو data: أو مسار صحيح من public نستخدمه، وإلا نعرض صورة القسم المعتمدة
+  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:image/')) {
+    return url;
+  }
+  return CATEGORY_FALLBACK_IMAGES[product.category] || CATEGORY_FALLBACK_IMAGES.fertilizer;
+};
+
 interface ProductsCatalogProps {
   products: Product[];
   lang: Language;
@@ -147,6 +176,9 @@ export const ProductsCatalog: React.FC<ProductsCatalogProps> = ({
             const productWhatsapp = `https://wa.me/201102655375?text=${encodeURIComponent(
               `السلام عليكم يا باشمهندس إسلام، محتاج أستفسر أو أطلب منتج: ${product.nameAr} (${selectedPack})`
             )}`;
+            const displayImage = brokenImages[product.id]
+              ? CATEGORY_FALLBACK_IMAGES[product.category]
+              : resolveProductImage(product);
 
             return (
               <motion.article
@@ -172,14 +204,16 @@ export const ProductsCatalog: React.FC<ProductsCatalogProps> = ({
                       className="block w-full h-full cursor-zoom-in"
                       title={lang === 'ar' ? 'اضغط لتكبير صورة المنتج' : 'Click to zoom image'}
                     >
-                      {!brokenImages[product.id] && product.imageUrl ? (
+                      {displayImage ? (
                         <img
-                          src={product.imageUrl}
+                          src={displayImage}
                           alt={lang === 'ar' ? product.nameAr : product.nameEn}
                           referrerPolicy="no-referrer"
-                          onError={() =>
-                            setBrokenImages((prev) => ({ ...prev, [product.id]: true }))
-                          }
+                          onError={() => {
+                            if (!brokenImages[product.id]) {
+                              setBrokenImages((prev) => ({ ...prev, [product.id]: true }));
+                            }
+                          }}
                           className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-110"
                         />
                       ) : (
@@ -191,363 +225,3 @@ export const ProductsCatalog: React.FC<ProductsCatalogProps> = ({
                         </div>
                       )}
                     </button>
-
-                    {/* أيقونة التكبير السريع */}
-                    <button
-                      type="button"
-                      onClick={() => setZoomedProduct(product)}
-                      className="absolute top-3 left-3 p-2 rounded-full bg-[#0D281D]/80 text-white hover:bg-[#D9B66C] hover:text-[#081A12] backdrop-blur-md transition-all shadow-md cursor-pointer"
-                      aria-label="Zoom"
-                    >
-                      <Maximize2 className="w-4 h-4" />
-                    </button>
-
-                    {/* شارة القسم على الصورة */}
-                    <span className="absolute bottom-3 right-3 px-3 py-1 rounded-lg bg-[#0D281D]/85 text-[#F0D38E] text-[11px] font-bold backdrop-blur-md">
-                      {lang === 'ar'
-                        ? PRODUCT_CATEGORY_LABELS[product.category].ar
-                        : PRODUCT_CATEGORY_LABELS[product.category].en}
-                    </span>
-                  </div>
-
-                  <div className="p-5">
-                    <div className="text-xs font-medium text-[#5B6D63] mb-1.5">
-                      {product.manufacturer}
-                    </div>
-
-                    <h3 className="text-base font-bold text-[#0D281D] leading-snug">
-                      <button
-                        type="button"
-                        onClick={() => onOpenProductModal(product)}
-                        className="text-start hover:text-[#B68D40] transition-colors cursor-pointer"
-                      >
-                        {lang === 'ar' ? product.nameAr : product.nameEn}
-                      </button>
-                    </h3>
-
-                    {(product.activeIngredientAr || product.activeIngredientEn) && (
-                      <p className="mt-1.5 text-xs text-[#4B5E54] line-clamp-1">
-                        {lang === 'ar' ? product.activeIngredientAr : product.activeIngredientEn}
-                      </p>
-                    )}
-
-                    {/* Pack Size Selector */}
-                    <div className="mt-4 flex items-center justify-between gap-3">
-                      <label className="text-xs font-medium text-[#5B6D63] shrink-0">
-                        {lang === 'ar' ? 'العبوة المتاحة:' : 'Pack:'}
-                      </label>
-                      <select
-                        value={selectedPack}
-                        onChange={(e) =>
-                          setSelectedSizes((prev) => ({ ...prev, [product.id]: e.target.value }))
-                        }
-                        className="text-xs font-bold text-[#0D281D] bg-[#F8F9F7] border border-[#D8E1DC] rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-[#0D281D]"
-                      >
-                        {product.packSizes.map((sz) => (
-                          <option key={sz} value={sz}>
-                            {sz}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Footer Price + Actions */}
-                <div className="px-5 py-4 border-t border-[#EEF2EF] bg-[#FAFCFA] flex flex-col gap-3">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <div className="text-lg font-bold font-mono-tabular text-[#0D281D]">
-                        {formatCurrency(product.price, lang)}
-                      </div>
-                      <div
-                        className={`text-[11px] font-semibold ${
-                          outOfStock
-                            ? 'text-red-700'
-                            : lowStock
-                              ? 'text-amber-700'
-                              : 'text-[#1E6B47]'
-                        }`}
-                      >
-                        {outOfStock
-                          ? lang === 'ar'
-                            ? 'نفذت الكمية مؤقتًا'
-                            : 'Out of stock'
-                          : lowStock
-                            ? lang === 'ar'
-                              ? `مخزون منخفض (${product.stockQty})`
-                              : `Low stock (${product.stockQty})`
-                            : lang === 'ar'
-                              ? `متاح بالمخزن (${product.stockQty})`
-                              : `In stock (${product.stockQty})`}
-                      </div>
-                    </div>
-
-                    <motion.button
-                      type="button"
-                      whileHover={{ scale: 1.04 }}
-                      whileTap={{ scale: 0.94 }}
-                      onClick={() => onOpenProductModal(product)}
-                      className="px-3 py-1.5 text-xs font-bold text-[#0D281D] bg-white border border-[#D8E1DC] hover:border-[#0D281D] rounded-lg transition-colors cursor-pointer"
-                    >
-                      {lang === 'ar' ? 'النشرة الفنية' : 'Label'}
-                    </motion.button>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2">
-                    <motion.button
-                      type="button"
-                      disabled={outOfStock}
-                      whileHover={{ scale: outOfStock ? 1 : 1.03 }}
-                      whileTap={{ scale: outOfStock ? 1 : 0.95 }}
-                      onClick={() => handleAdd(product)}
-                      className={`inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-bold rounded-xl transition-colors ${
-                        outOfStock
-                          ? 'bg-gray-200 text-gray-500 cursor-not-allowed'
-                          : justAddedId === product.id
-                            ? 'bg-[#B68D40] text-white cursor-pointer'
-                            : 'bg-[#0D281D] hover:bg-[#143D2B] text-white cursor-pointer'
-                      }`}
-                    >
-                      {justAddedId === product.id ? (
-                        <>
-                          <Check className="w-3.5 h-3.5" />
-                          <span>{lang === 'ar' ? 'تمت الإضافة' : 'Added'}</span>
-                        </>
-                      ) : (
-                        <>
-                          <Plus className="w-3.5 h-3.5" />
-                          <span>{lang === 'ar' ? 'أضف للسلة' : 'Add'}</span>
-                        </>
-                      )}
-                    </motion.button>
-
-                    <motion.a
-                      href={productWhatsapp}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      whileHover={{ scale: 1.03 }}
-                      whileTap={{ scale: 0.95 }}
-                      className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-bold text-white bg-[#128C7E] hover:bg-[#075E54] rounded-xl transition-colors"
-                    >
-                      <MessageCircle className="w-3.5 h-3.5" />
-                      <span>{lang === 'ar' ? 'اطلب واتساب' : 'WhatsApp'}</span>
-                    </motion.a>
-                  </div>
-                </div>
-              </motion.article>
-            );
-          })}
-        </div>
-      )}
-
-      {/* نافذة تكبير صورة المنتج (Lightbox Zoom) */}
-      <AnimatePresence>
-        {zoomedProduct && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setZoomedProduct(null)}
-            className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 cursor-zoom-out"
-          >
-            <motion.div
-              initial={{ scale: 0.85, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.85, opacity: 0 }}
-              onClick={(e) => e.stopPropagation()}
-              className="relative max-w-3xl w-full bg-white rounded-2xl overflow-hidden shadow-2xl cursor-default"
-            >
-              <button
-                type="button"
-                onClick={() => setZoomedProduct(null)}
-                className="absolute top-3 left-3 z-10 p-2 rounded-full bg-black/70 text-white hover:bg-black cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-              <img
-                src={zoomedProduct.imageUrl}
-                alt={zoomedProduct.nameAr}
-                className="w-full max-h-[75vh] object-contain bg-[#F4F6F4]"
-              />
-              <div className="p-4 bg-white border-t border-gray-100 flex items-center justify-between gap-4">
-                <div>
-                  <h4 className="font-bold text-[#0D281D] text-base">
-                    {lang === 'ar' ? zoomedProduct.nameAr : zoomedProduct.nameEn}
-                  </h4>
-                  <p className="text-xs text-[#5B6D63]">{zoomedProduct.manufacturer}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const p = zoomedProduct;
-                    setZoomedProduct(null);
-                    onOpenProductModal(p);
-                  }}
-                  className="px-4 py-2 text-xs font-bold bg-[#0D281D] text-[#F0D38E] rounded-lg cursor-pointer"
-                >
-                  {lang === 'ar' ? 'عرض النشرة الفنية' : 'View Label'}
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Official Label & Technical Compliance Modal */}
-      {selectedProductModal && (
-        <div
-          className="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4"
-          role="dialog"
-          aria-modal="true"
-        >
-          <div className="bg-white rounded-2xl border border-[#D8E1DC] max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="sticky top-0 bg-white border-b border-[#EEF2EF] px-6 py-4 flex items-center justify-between gap-4">
-              <div>
-                <p className="text-xs text-[#5B6D63]">
-                  {lang === 'ar'
-                    ? PRODUCT_CATEGORY_LABELS[selectedProductModal.category].ar
-                    : PRODUCT_CATEGORY_LABELS[selectedProductModal.category].en}{' '}
-                  · {selectedProductModal.manufacturer}
-                </p>
-                <h3 className="text-lg font-bold text-[#0D281D]">
-                  {lang === 'ar' ? selectedProductModal.nameAr : selectedProductModal.nameEn}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => onOpenProductModal(null)}
-                className="p-2 text-[#5B6D63] hover:text-[#0D281D] rounded-lg cursor-pointer"
-                aria-label="Close"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="p-6 space-y-5 text-sm">
-              {/* صورة كبيرة واضحة داخل النشرة */}
-              {selectedProductModal.imageUrl && (
-                <div className="w-full h-56 rounded-xl overflow-hidden border border-[#E2E8E4] bg-[#F4F6F4]">
-                  <img
-                    src={selectedProductModal.imageUrl}
-                    alt={selectedProductModal.nameAr}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-              )}
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-[#F8F9F7] border border-[#E2E8E4] rounded-xl p-4">
-                <div>
-                  <span className="text-xs text-[#5B6D63] block">
-                    {lang === 'ar' ? 'المادة الفعالة والتركيز' : 'Active Ingredient'}
-                  </span>
-                  <span className="font-semibold text-[#0D281D]">
-                    {lang === 'ar'
-                      ? selectedProductModal.activeIngredientAr || '—'
-                      : selectedProductModal.activeIngredientEn || '—'}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-xs text-[#5B6D63] block">
-                    {lang === 'ar' ? 'رقم التسجيل الرسمي' : 'Official Registration No.'}
-                  </span>
-                  <span className="font-semibold font-mono-tabular text-[#0D281D]">
-                    {selectedProductModal.registrationNumber || '—'}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-xs text-[#5B6D63] block">
-                    {lang === 'ar' ? 'فترة ما قبل الحصاد (PHI)' : 'Pre-Harvest Interval (PHI)'}
-                  </span>
-                  <span className="font-semibold font-mono-tabular text-[#0D281D]">
-                    {selectedProductModal.phiDays ?? 0}{' '}
-                    {lang === 'ar' ? 'أيام' : 'days'}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-xs text-[#5B6D63] block">
-                    {lang === 'ar' ? 'التشغيلة والصلاحية' : 'Batch & Expiry'}
-                  </span>
-                  <span className="font-semibold font-mono-tabular text-[#0D281D]">
-                    {selectedProductModal.batchNumber || '—'} · {selectedProductModal.expiryDate || '—'}
-                  </span>
-                </div>
-              </div>
-
-              <div>
-                <h4 className="font-bold text-[#0D281D] mb-1">
-                  {lang === 'ar' ? 'المحاصيل والآفات المستهدفة' : 'Target Crops & Pests'}
-                </h4>
-                <p className="text-[#4B5E54]">
-                  <strong className="text-[#0D281D]">
-                    {lang === 'ar' ? 'المحاصيل: ' : 'Crops: '}
-                  </strong>
-                  {(selectedProductModal.targetCrops || []).join('، ') || '—'}
-                </p>
-                <p className="text-[#4B5E54] mt-1">
-                  <strong className="text-[#0D281D]">
-                    {lang === 'ar' ? 'الآفات / الاستخدام: ' : 'Targets: '}
-                  </strong>
-                  {(selectedProductModal.targetPests || []).join('، ') || '—'}
-                </p>
-              </div>
-
-              <div>
-                <h4 className="font-bold text-[#0D281D] mb-1">
-                  {lang === 'ar' ? 'معدل الاستخدام المعتمد' : 'Recommended Application Rate'}
-                </h4>
-                <p className="text-[#3A4D43] leading-relaxed">
-                  {lang === 'ar'
-                    ? selectedProductModal.dosageAr || 'حسب توصية المهندس الزراعي.'
-                    : selectedProductModal.dosageEn || 'As prescribed by agricultural engineer.'}
-                </p>
-              </div>
-
-              <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-start gap-3">
-                <ShieldAlert className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
-                <div>
-                  <h4 className="font-bold text-amber-900 text-xs sm:text-sm">
-                    {lang === 'ar'
-                      ? 'تحذيرات السلامة والتداول وفق الملصق الرسمي'
-                      : 'Official Label Safety & Regulatory Warnings'}
-                  </h4>
-                  <p className="text-xs sm:text-sm text-amber-900/90 mt-1 leading-relaxed">
-                    {lang === 'ar'
-                      ? selectedProductModal.safetyWarningAr
-                      : selectedProductModal.safetyWarningEn}
-                  </p>
-                </div>
-              </div>
-
-              <div className="pt-2 border-t border-[#EEF2EF] flex items-center justify-between gap-4">
-                <div>
-                  <div className="text-lg font-bold font-mono-tabular text-[#0D281D]">
-                    {formatCurrency(selectedProductModal.price, lang)}
-                  </div>
-                  {selectedProductModal.stockQty <= 0 && (
-                    <div className="text-xs text-red-700 flex items-center gap-1">
-                      <AlertTriangle className="w-3.5 h-3.5" />
-                      <span>{lang === 'ar' ? 'غير متوفر حاليًا' : 'Out of stock'}</span>
-                    </div>
-                  )}
-                </div>
-
-                <button
-                  type="button"
-                  disabled={selectedProductModal.stockQty <= 0}
-                  onClick={() => {
-                    handleAdd(selectedProductModal);
-                    onOpenProductModal(null);
-                  }}
-                  className="px-5 py-2.5 text-sm font-semibold text-white bg-[#0D281D] hover:bg-[#143D2B] disabled:bg-gray-300 rounded-lg transition-colors cursor-pointer"
-                >
-                  {lang === 'ar' ? 'إضافة إلى سلة الطلبات' : 'Add to Order Cart'}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-    </section>
-  );
-};

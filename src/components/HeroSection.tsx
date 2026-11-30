@@ -171,4 +171,119 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             />
           </div>
 
-          <div className="mt-3 inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#0D281D]/90 border border-[#D9B66C]/40
+          <div className="mt-3 inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#0D281D]/90 border border-[#D9B66C]/40 text-[11px] font-semibold text-[#F0D38E] backdrop-blur-md">
+            <ShieldCheck className="w-3.5 h-3.5 text-[#D9B66C]" />
+            <span>
+              {lang === 'ar'
+                ? 'مكتبة الباشمهندس إسلام وحيد الزراعية'
+                : 'Eng. Islam Wahid Agricultural Library'}
+            </span>
+          </div>
+        </motion.div>
+
+        {/* الاسم والوصف */}
+        <motion.div
+          initial={{ opacity: 0, y: 25 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.7, delay: 0.3 }}
+        >
+          <h1 className="font-display-serif text-4xl sm:text-6xl font-bold tracking-wider text-white drop-shadow-[0_4px_14px_rgba(0,0,0,0.85)]">
+            ISLAM
+          </h1>
+          <p className="mt-2 text-base sm:text-xl font-bold tracking-wide text-[#F0D38E] drop-shadow">
+            Agricultural Engineer
+            {lang === 'ar' ? ` · ${settings.titleAr || 'مهندس زراعي استشاري'}` : ''}
+          </p>
+          <p className="mt-4 max-w-2xl text-sm sm:text-base leading-relaxed text-white/95 drop-shadow">
+            {lang === 'ar' ? settings.bioAr : settings.bioEn}
+          </p>
+        </motion.div>
+
+        {/* أزرار التفاعل (شغالة بالماوس واللمس) */}
+        <motion.div
+          initial={{ opacity: 0, y: 25 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.7, delay: 0.45 }}
+          className="mt-8 flex flex-wrap items-center justify-center gap-4"
+        >
+          <motion.button
+            type="button"
+            whileHover={{ scale: 1.04, y: -3 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={onDirectContact}
+            className="inline-flex items-center gap-2 px-7 py-3.5 text-sm font-bold text-[#081A12] bg-[#D9B66C] hover:bg-[#F0D38E] rounded-xl shadow-lg shadow-[#D9B66C]/30 transition-colors cursor-pointer"
+          >
+            <span>{lang === 'ar' ? 'تواصل مباشر وطلب استشارة' : 'Direct Contact & Consultation'}</span>
+            <ArrowIcon className="w-4 h-4" />
+          </motion.button>
+
+          <motion.button
+            type="button"
+            whileHover={{ scale: 1.04, y: -3 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={() => onNavigate('products')}
+            className="inline-flex items-center gap-2 px-7 py-3.5 text-sm font-bold text-white bg-[#0D281D]/90 hover:bg-[#143D2B] border border-[#D9B66C]/60 rounded-xl backdrop-blur-md transition-colors cursor-pointer"
+          >
+            <span>{lang === 'ar' ? 'استعراض المنتجات والخدمات' : 'Browse Products & Services'}</span>
+          </motion.button>
+
+          <motion.a
+            href={whatsappHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            whileHover={{ scale: 1.04, y: -3 }}
+            whileTap={{ scale: 0.95 }}
+            className="inline-flex items-center gap-2 px-6 py-3.5 text-sm font-bold text-white bg-[#128C7E]/95 hover:bg-[#075E54] border border-[#25D366] rounded-xl backdrop-blur-md shadow-lg"
+          >
+            <MessageCircle className="w-4 h-4 text-white" />
+            <span>{lang === 'ar' ? 'واتساب مباشر' : 'WhatsApp'}</span>
+          </motion.a>
+        </motion.div>
+      </div>
+
+      {/* شريط الإحصائيات التفاعلي */}
+      <div className="relative z-10 border-t border-[#D9B66C]/25 bg-[#06140E]/92 backdrop-blur-md">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {[
+            {
+              val: `+${settings.yearsExperience || 12} ${lang === 'ar' ? 'سنة' : 'Years'}`,
+              descAr: 'خبرة ميدانية في إدارة المزارع والصوب المحمية',
+              descEn: 'Field agronomy & protected greenhouse leadership',
+            },
+            {
+              val: `100% ${lang === 'ar' ? 'مسجلة' : 'Registered'}`,
+              descAr: 'مبيدات وأسمدة معتمدة برقم تسجيل وفترة أمان (PHI)',
+              descEn: 'Officially registered agro-inputs with PHI labeling',
+            },
+            {
+              val: `IPM ${lang === 'ar' ? 'متكاملة' : 'Protocols'}`,
+              descAr: 'برامج مكافحة وتسميد دقيقة حسب تحليل التربة والمحصول',
+              descEn: 'Crop-specific fertigation & integrated pest programs',
+            },
+            {
+              val: `${lang === 'ar' ? 'تتبع لحظي' : 'Live Sync'}`,
+              descAr: 'ربط فوري بين الطلبات والمخزون والتوصيات الهندسية',
+              descEn: 'Real-time order tracking, stock batches & direct chat',
+            },
+          ].map((stat, idx) => (
+            <motion.div
+              key={idx}
+              initial={{ opacity: 0, y: 15 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.4, delay: idx * 0.1 }}
+              whileHover={{ y: -4 }}
+              whileTap={{ scale: 0.98 }}
+              className="space-y-1 p-3 rounded-xl hover:bg-white/5 transition-colors cursor-default"
+            >
+              <div className="text-xl font-bold font-mono-tabular text-[#D9B66C]">{stat.val}</div>
+              <div className="text-xs sm:text-sm text-[#DCE6E0]">
+                {lang === 'ar' ? stat.descAr : stat.descEn}
+              </div>
+            </motion.div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+};
